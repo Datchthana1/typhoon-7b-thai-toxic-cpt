@@ -3,11 +3,11 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 from huggingface_hub import login, HfApi
 
-BASE_MODEL_ID = "Qwen/Qwen2.5-3B"
-ADAPTER_PATH = "./qwen2.5-cpt-thai-toxic/checkpoint-52"
-HF_REPO = "Datchthana/qwen2.5-thai-toxic-cpt"
+BASE_MODEL_ID = "typhoon-ai/typhoon-7b"
+ADAPTER_PATH = "./typhoon-7b-cpt-thai-toxic/checkpoint-57"
+HF_REPO = "Datchthana/typhoon-7b-thai-toxic-cpt"
 
-login()  # จะ prompt ให้ใส่ HF token
+login()
 
 print("Loading tokenizer...")
 tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
@@ -17,7 +17,7 @@ print("Loading base model...")
 model = AutoModelForCausalLM.from_pretrained(
     BASE_MODEL_ID,
     torch_dtype=torch.bfloat16,
-    device_map="auto"
+    device_map={"": 0}
 )
 
 print("Loading LoRA adapter...")

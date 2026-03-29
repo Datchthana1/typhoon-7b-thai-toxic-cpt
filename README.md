@@ -1,24 +1,25 @@
 ---
+base_model: typhoon-ai/typhoon-7b
 language:
-  - th
+- th
 license: apache-2.0
-base_model: Qwen/Qwen2.5-3B
 tags:
-  - lora
-  - qlora
-  - peft
-  - thai
-  - causal-lm
-  - continued-pretraining
+- lora
+- qlora
+- peft
+- causal-lm
+- thai
+- toxicity
+- continual-pretraining
 datasets:
-  - tmu-nlp/thai_toxicity_tweet
+- tmu-nlp/thai_toxicity_tweet
 ---
 
-# Qwen2.5-3B — Thai Toxic Tweet CPT (LoRA)
+# typhoon-7b-thai-toxic-cpt
 
-Continued Pre-Training (CPT) ของ [Qwen2.5-3B](https://huggingface.co/Qwen/Qwen2.5-3B) ด้วย LoRA บน dataset ภาษาไทย [`tmu-nlp/thai_toxicity_tweet`](https://huggingface.co/datasets/tmu-nlp/thai_toxicity_tweet)
+Continual Pre-Training (CPT) ของ [typhoon-ai/typhoon-7b](https://huggingface.co/typhoon-ai/typhoon-7b) ด้วย QLoRA บน dataset ภาษาไทย [`tmu-nlp/thai_toxicity_tweet`](https://huggingface.co/datasets/tmu-nlp/thai_toxicity_tweet)
 
-> **หมายเหตุ:** โมเดลนี้ไม่ใช่ toxicity classifier — เป็นการ adapt model ให้เรียนรู้สไตล์และรูปแบบภาษาของ Thai tweet
+> **หมายเหตุ:** โมเดลนี้ไม่ใช่ toxicity classifier — เป็นการ adapt model ให้เรียนรู้สไตล์และรูปแบบภาษาของ Thai toxic tweet
 
 ---
 
@@ -29,8 +30,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 
-BASE_MODEL_ID = "Qwen/Qwen2.5-3B"
-ADAPTER_REPO  = "Datchthana/qwen2.5-thai-toxic-cpt"
+BASE_MODEL_ID = "typhoon-ai/typhoon-7b"
+ADAPTER_REPO  = "Datchthana/typhoon-7b-thai-toxic-cpt"
 
 tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
 tokenizer.pad_token = tokenizer.eos_token
@@ -38,12 +39,12 @@ tokenizer.pad_token = tokenizer.eos_token
 model = AutoModelForCausalLM.from_pretrained(
     BASE_MODEL_ID,
     torch_dtype=torch.bfloat16,
-    device_map="auto"
+    device_map={"": 0}
 )
 model = PeftModel.from_pretrained(model, ADAPTER_REPO)
 model.eval()
 
-def generate(prompt, max_new_tokens=256, temperature=0.8, top_p=0.9):
+def generate(prompt, max_new_tokens=256, temperature=0.1, top_p=0.9):
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
     input_len = inputs["input_ids"].shape[1]
     with torch.no_grad():
@@ -54,7 +55,6 @@ def generate(prompt, max_new_tokens=256, temperature=0.8, top_p=0.9):
             top_p=top_p,
             do_sample=True,
             pad_token_id=tokenizer.eos_token_id,
-            eos_token_id=tokenizer.eos_token_id,
             repetition_penalty=1.1
         )
     return tokenizer.decode(outputs[0][input_len:], skip_special_tokens=True)
@@ -70,7 +70,7 @@ print(generate("รัฐบาลชุดนี้มัน..."))
 
 | Parameter | ค่า |
 |-----------|-----|
-| Base Model | Qwen/Qwen2.5-3B |
+| Base Model | typhoon-ai/typhoon-7b |
 | Method | QLoRA (4-bit NF4) |
 | LoRA rank (r) | 16 |
 | LoRA alpha | 32 |
@@ -78,7 +78,8 @@ print(generate("รัฐบาลชุดนี้มัน..."))
 | Epochs | 3 |
 | Learning rate | 5e-5 |
 | LR Scheduler | cosine |
-| Effective batch size | 16 |
+| Warmup ratio | 0.1 |
+| Effective batch size | 16 (batch=1 × accum=16) |
 | Max length | 256 tokens |
 | Optimizer | paged_adamw_8bit |
 | Framework | transformers + peft + trl |
@@ -89,9 +90,11 @@ print(generate("รัฐบาลชุดนี้มัน..."))
 
 | Epoch | Train Loss | Eval Loss | Token Accuracy |
 |-------|-----------|-----------|----------------|
-| 1 | 3.059 | 2.864 | 41.9% |
-| 2 | 2.718 | 2.737 | 44.4% |
-| 3 | 2.721 | — | 44.6% |
+| 1 | 3.551 | 3.563 | 37.68% |
+| 2 | 3.210 | 3.321 | 40.67% |
+| **3** | **3.093** | **3.302** | **40.95%** |
+
+Checkpoint ที่ใช้: **checkpoint-57** (epoch 3 — eval loss ต่ำสุด)
 
 ---
 

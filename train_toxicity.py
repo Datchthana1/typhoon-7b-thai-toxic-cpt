@@ -22,7 +22,7 @@ def format_raw_text(dataset):
 dataset = dataset.map(format_raw_text)
 dataset = dataset['train'].train_test_split(test_size=0.05, seed=42)
 
-model_id = "Qwen/Qwen2.5-3B"
+model_id = "typhoon-ai/typhoon-7b"
 
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True ,
@@ -57,7 +57,7 @@ lora_config = LoraConfig(
 model = get_peft_model(model, lora_config)
 
 training_args = SFTConfig(
-    output_dir="./qwen2.5-cpt-thai-toxic" ,
+    output_dir="./typhoon-7b-cpt-thai-toxic" ,
     num_train_epochs=3 ,
     per_device_train_batch_size=1 ,
     gradient_accumulation_steps=16 ,
@@ -87,7 +87,7 @@ trainer = SFTTrainer(
 )
 
 trainer.train()
-model.save_pretrained("./cpt-lora-adapter")
+model.save_pretrained("./cpt-lora-adapter-typhoon-7b")
 
 # --------------------------------------------------------------------> BitsAndBytesConfig
 # bnb_config = BitsAndBytesConfig(
@@ -144,7 +144,7 @@ model.save_pretrained("./cpt-lora-adapter")
 
 # --------------------------------------------------------------------> SFTConfig 
 # training_args = SFTConfig(
-#     output_dir="./qwen2.5-cpt-thai-toxic",  # โฟลเดอร์บันทึก checkpoint และ model
+#     output_dir="./typhoon-7b-cpt-thai-toxic",  # โฟลเดอร์บันทึก checkpoint และ model
 #     num_train_epochs=2,             # จำนวนรอบที่วน train ผ่านข้อมูลทั้งหมด
 #                                     # น้อยไป = underfit, มากไป = overfit
 #                                     # ทั่วไป: 1~5 epochs

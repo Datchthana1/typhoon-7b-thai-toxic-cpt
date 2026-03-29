@@ -1,5 +1,8 @@
 qwen2.5-cpt-thai-toxic/
 cpt-lora-adapter/
+typhoon-7b-cpt-thai-toxic/
+cpt-lora-adapter-typhoon-7b/
+.claude/
 __pycache__/
 *.py[cod]
 .env
